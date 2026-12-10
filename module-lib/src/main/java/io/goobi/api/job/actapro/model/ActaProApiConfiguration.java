@@ -9,11 +9,11 @@ import org.apache.commons.configuration.ConfigurationException;
 import org.apache.commons.configuration.HierarchicalConfiguration;
 import org.apache.commons.configuration.XMLConfiguration;
 import org.apache.commons.configuration.reloading.FileChangedReloadingStrategy;
-import org.apache.commons.configuration.tree.xpath.XPathExpressionEngine;
 import org.goobi.interfaces.INodeType;
 
 import de.intranda.goobi.plugins.model.ArchiveManagementConfiguration;
 import de.sub.goobi.config.ConfigurationHelper;
+import de.sub.goobi.config.SafeXPathExpressionEngine;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
 
@@ -55,14 +55,14 @@ public class ActaProApiConfiguration {
                     ConfigurationHelper.getInstance().getConfigurationFolder() + "plugin_intranda_administration_archive_management.xml");
             actaProConfig.setListDelimiter('&');
             actaProConfig.setReloadingStrategy(new FileChangedReloadingStrategy());
-            actaProConfig.setExpressionEngine(new XPathExpressionEngine());
+            actaProConfig.setExpressionEngine(new SafeXPathExpressionEngine());
 
             // read authentication
             actaProConfig = new XMLConfiguration(
                     ConfigurationHelper.getInstance().getConfigurationFolder() + "plugin_intranda_administration_actapro_sync.xml");
             actaProConfig.setListDelimiter('&');
             actaProConfig.setReloadingStrategy(new FileChangedReloadingStrategy());
-            actaProConfig.setExpressionEngine(new XPathExpressionEngine());
+            actaProConfig.setExpressionEngine(new SafeXPathExpressionEngine());
 
             configuredInventories = new ArrayList<>();
 
