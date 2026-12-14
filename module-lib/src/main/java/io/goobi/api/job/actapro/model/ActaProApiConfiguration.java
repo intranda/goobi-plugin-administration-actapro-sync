@@ -12,6 +12,7 @@ import org.apache.commons.configuration.reloading.FileChangedReloadingStrategy;
 import org.goobi.interfaces.INodeType;
 
 import de.intranda.goobi.plugins.model.ArchiveManagementConfiguration;
+import de.intranda.goobi.plugins.vocabulary.ApiVocabularyFieldLoader;
 import de.sub.goobi.config.ConfigurationHelper;
 import de.sub.goobi.config.SafeXPathExpressionEngine;
 import lombok.Getter;
@@ -44,7 +45,8 @@ public class ActaProApiConfiguration {
 
     public ActaProApiConfiguration() {
         try {
-            config = new ArchiveManagementConfiguration();
+            config = new ArchiveManagementConfiguration(ConfigurationHelper.getInstance().getConfigurationFolder(),
+                    new ApiVocabularyFieldLoader());
             config.readConfiguration("");
         } catch (ConfigurationException e) {
             log.error(e);
@@ -126,7 +128,8 @@ public class ActaProApiConfiguration {
         }
 
         try {
-            ArchiveManagementConfiguration config = new ArchiveManagementConfiguration();
+            ArchiveManagementConfiguration config = new ArchiveManagementConfiguration(ConfigurationHelper.getInstance().getConfigurationFolder(),
+                    new ApiVocabularyFieldLoader());
             config.readConfiguration("");
         } catch (ConfigurationException e) {
             log.error(e);

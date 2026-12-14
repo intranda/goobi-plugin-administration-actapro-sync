@@ -18,7 +18,7 @@ import org.goobi.model.ExtendendValue;
 import org.goobi.production.flow.jobs.AbstractGoobiJob;
 
 import de.intranda.goobi.plugins.model.RecordGroup;
-import de.intranda.goobi.plugins.persistence.ArchiveManagementManager;
+import de.intranda.goobi.plugins.persistence.ArchiveRepositories;
 import de.intranda.goobi.plugins.persistence.NodeInitializer;
 import io.goobi.api.job.actapro.model.ActaProApi;
 import io.goobi.api.job.actapro.model.ActaProApiConfiguration;
@@ -64,7 +64,7 @@ public class SyncToGoobiJob extends AbstractGoobiJob {
         for (String inventory : actaProConfig.getConfiguredInventories()) {
             log.debug("Harvest latest changes for inventory " + inventory);
             String rootElementID = actaProConfig.getRootId(inventory);
-            RecordGroup recordGroup = ArchiveManagementManager.getRecordGroupByTitle(inventory);
+            RecordGroup recordGroup = ArchiveRepositories.getDefault().findContainerByTitle(inventory);
             if (recordGroup == null) {
                 log.debug("Archive does not exist: " + inventory);
                 continue;
@@ -176,7 +176,8 @@ public class SyncToGoobiJob extends AbstractGoobiJob {
 
             ExtendedEadEntry entry = NodeApi.loadExtendendEntry(entryId);
 
-            NodeInitializer.initEadNodeWithMetadata(entry, actaProConfig.getConfig().getConfiguredFields());
+            NodeInitializer.initEadNodeWithMetadata(entry, actaProConfig.getConfig().getConfiguredFields(),
+                    ArchiveRepositories.getDefault());
             String fingerprintBeforeImport = entry.getFingerprint();
 
             // check if document still have the same parent node

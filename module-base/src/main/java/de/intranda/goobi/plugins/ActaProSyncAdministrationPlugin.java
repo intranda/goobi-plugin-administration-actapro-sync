@@ -46,7 +46,7 @@ import org.jdom2.input.SAXBuilder;
 import org.omnifaces.cdi.PushContext;
 
 import de.intranda.goobi.plugins.model.RecordGroup;
-import de.intranda.goobi.plugins.persistence.ArchiveManagementManager;
+import de.intranda.goobi.plugins.persistence.ArchiveRepositories;
 import de.intranda.goobi.plugins.persistence.NodeInitializer;
 import de.sub.goobi.helper.Helper;
 import de.sub.goobi.helper.exceptions.SwapException;
@@ -171,7 +171,7 @@ public class ActaProSyncAdministrationPlugin implements IAdministrationPlugin, I
                 run.set(true);
                 lastPush = System.currentTimeMillis();
 
-                RecordGroup recordGroup = ArchiveManagementManager.getRecordGroupByTitle(databaseName);
+                RecordGroup recordGroup = ArchiveRepositories.getDefault().findContainerByTitle(databaseName);
                 if (recordGroup == null) {
                     Helper.setFehlerMeldung("intranda_administration_actapro_databaseNotFound");
                     run.set(false);
@@ -401,7 +401,7 @@ public class ActaProSyncAdministrationPlugin implements IAdministrationPlugin, I
             try {
                 run.set(true);
                 lastPush = System.currentTimeMillis();
-                RecordGroup recordGroup = ArchiveManagementManager.getRecordGroupByTitle(databaseName);
+                RecordGroup recordGroup = ArchiveRepositories.getDefault().findContainerByTitle(databaseName);
                 if (recordGroup == null) {
                     Helper.setFehlerMeldung("intranda_administration_actapro_databaseNotFound");
                     run.set(false);
@@ -466,14 +466,15 @@ public class ActaProSyncAdministrationPlugin implements IAdministrationPlugin, I
                 run.set(true);
                 lastPush = System.currentTimeMillis();
 
-                RecordGroup recordGroup = ArchiveManagementManager.getRecordGroupByTitle(databaseName);
+                RecordGroup recordGroup = ArchiveRepositories.getDefault().findContainerByTitle(databaseName);
                 if (recordGroup == null) {
                     Helper.setFehlerMeldung("intranda_administration_actapro_databaseNotFound");
                     run.set(false);
                     return;
                 }
                 updateLog("Archivemanagement database loaded.");
-                IEadEntry rootElement = ArchiveManagementManager.loadRecordGroup(recordGroup.getId());
+                IEadEntry rootElement = ArchiveRepositories.getDefault().loadTree(recordGroup.getId(),
+                        actaProConfig.getConfig().getConfiguredNodes());
 
                 List<IEadEntry> allNodes = rootElement.getAllNodes();
                 updateLog("Found " + allNodes.size() + " nodes to export.");
@@ -488,7 +489,7 @@ public class ActaProSyncAdministrationPlugin implements IAdministrationPlugin, I
                     for (IEadEntry entry : allNodes) {
 
                         try {
-                            NodeInitializer.initEadNodeWithMetadata(entry, actaProConfig.getConfig().getConfiguredFields());
+                            NodeInitializer.initEadNodeWithMetadata(entry, actaProConfig.getConfig().getConfiguredFields(), ArchiveRepositories.getDefault());
                             updateLog("Node with id '" + entry.getId() + "' loaded.");
                             // check if id field exists
                             String nodeId = null;
@@ -555,7 +556,7 @@ public class ActaProSyncAdministrationPlugin implements IAdministrationPlugin, I
                                 String parentDocKey = null;
                                 IEadEntry parent = entry.getParentNode();
                                 try {
-                                    NodeInitializer.initEadNodeWithMetadata(parent, actaProConfig.getConfig().getConfiguredFields());
+                                    NodeInitializer.initEadNodeWithMetadata(parent, actaProConfig.getConfig().getConfiguredFields(), ArchiveRepositories.getDefault());
                                     for (IMetadataField emf : parent.getIdentityStatementAreaList()) {
                                         if (emf.getName().equals(actaProConfig.getIdentifierFieldName())) {
                                             parentDocKey = emf.getValues().get(0).getValue();
@@ -646,7 +647,7 @@ public class ActaProSyncAdministrationPlugin implements IAdministrationPlugin, I
                                     NodeApi.clearNode(parent);
                                 }
 
-                                ArchiveManagementManager.saveNode(recordGroup.getId(), entry);
+                                ArchiveRepositories.getDefault().saveNode(recordGroup.getId(), entry);
                             }
                         } finally {
                             NodeApi.clearNode(entry);
@@ -826,14 +827,14 @@ public class ActaProSyncAdministrationPlugin implements IAdministrationPlugin, I
 
         // ignore root element
         if (StringUtils.isNotBlank(parentNodeId) && entry.getParentNode() != null) {
-            Integer parentEntryId = ArchiveManagementManager.findNodeById(actaProConfig.getIdentifierFieldName(), parentNodeId);
+            Integer parentEntryId = ArchiveRepositories.getDefault().findNodeByField(actaProConfig.getIdentifierFieldName(), parentNodeId, null);
 
             if (parentEntryId.intValue() != entry.getParentNode().getDatabaseId()) {
                 // parent node was changed
                 IEadEntry parent = entry.getParentNode();
                 // update Ref_DocKey, Ref_DocOrder fields
                 try {
-                    NodeInitializer.initEadNodeWithMetadata(parent, actaProConfig.getConfig().getConfiguredFields());
+                    NodeInitializer.initEadNodeWithMetadata(parent, actaProConfig.getConfig().getConfiguredFields(), ArchiveRepositories.getDefault());
                     String newParentNodeId = null;
                     for (IMetadataField emf : parent.getIdentityStatementAreaList()) {
                         if (emf.getName().equals(actaProConfig.getIdentifierFieldName())) {
@@ -921,7 +922,7 @@ public class ActaProSyncAdministrationPlugin implements IAdministrationPlugin, I
             try {
                 run.set(true);
                 lastPush = System.currentTimeMillis();
-                RecordGroup recordGroup = ArchiveManagementManager.getRecordGroupByTitle(databaseName);
+                RecordGroup recordGroup = ArchiveRepositories.getDefault().findContainerByTitle(databaseName);
                 if (recordGroup == null) {
                     Helper.setFehlerMeldung("intranda_administration_actapro_databaseNotFound");
                     run.set(false);
@@ -1144,7 +1145,7 @@ public class ActaProSyncAdministrationPlugin implements IAdministrationPlugin, I
 
             ExtendedEadEntry entry = NodeApi.loadExtendendEntry(entryId);
 
-            NodeInitializer.initEadNodeWithMetadata(entry, actaProConfig.getConfig().getConfiguredFields());
+            NodeInitializer.initEadNodeWithMetadata(entry, actaProConfig.getConfig().getConfiguredFields(), ArchiveRepositories.getDefault());
             String fingerprintBeforeImport = entry.getFingerprint();
 
             // check if document still have the same parent node
@@ -1229,7 +1230,7 @@ public class ActaProSyncAdministrationPlugin implements IAdministrationPlugin, I
         Integer entryId = nodeIdCache.get(documentId);
         if (entryId != null) {
             ExtendedEadEntry entry = NodeApi.loadExtendendEntry(entryId);
-            NodeInitializer.initEadNodeWithMetadata(entry, actaProConfig.getConfig().getConfiguredFields());
+            NodeInitializer.initEadNodeWithMetadata(entry, actaProConfig.getConfig().getConfiguredFields(), ArchiveRepositories.getDefault());
             String fingerprintBefore = entry.getFingerprint();
 
             String parentNodeId = getParentDocKey(doc);
